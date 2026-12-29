@@ -3,6 +3,15 @@
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => Math.round(n).toLocaleString("en-UG");
 const ugx = (n) => `UGX ${fmt(Math.max(0, Number(n) || 0))}`;
+// Display an odd with at least 2 decimal places, never rounding its exact value.
+const fmtOdd = (v) => {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return "2.00";
+  let s = String(n);
+  if (!s.includes(".")) s += ".00";
+  else if (s.split(".")[1].length === 1) s += "0";
+  return s;
+};
 
 const defaultState = () => ({
   initialAmount: 1,
@@ -83,7 +92,7 @@ const recoverAmount = (slot) =>
 
 function syncInputsFromState() {
   $("initialAmount").value = state.initialAmount;
-  $("globalCashout").value = state.globalCashout;
+  $("globalCashout").value = fmtOdd(state.globalCashout);
   $("maxStake").value = state.maxStake;
   // Restore the saved balance, but never while the user is typing in it.
   if (document.activeElement !== $("balanceInput")) $("balanceInput").value = state.balance;
@@ -94,7 +103,7 @@ function syncInputsFromState() {
     $(`amount-${i}`).value = s.stake;
     $(`autobet-${i}`).checked = s.autoBet;
     $(`cashout-on-${i}`).checked = s.autoCashoutOn;
-    $(`cashout-${i}`).value = s.autoCashout;
+    $(`cashout-${i}`).value = fmtOdd(s.autoCashout);
     s.stake = nextStake(s);
   });
 }
@@ -146,7 +155,7 @@ function renderAll() {
     $(`action-${i}`).disabled = true;
     $(`action-${i}`).className = "bet-action " + (s.autoBet ? "cashout-mode" : "");
     if (document.activeElement !== $(`amount-${i}`)) $(`amount-${i}`).value = s.stake;
-    if (document.activeElement !== $(`cashout-${i}`)) $(`cashout-${i}`).value = Number(s.autoCashout);
+    if (document.activeElement !== $(`cashout-${i}`)) $(`cashout-${i}`).value = fmtOdd(s.autoCashout);
   });
 }
 
@@ -323,6 +332,7 @@ function bindUI() {
     state.slots.forEach((s) => { s.autoCashout = v; });
     renderAll(); saveState(); onConfigChange("cashout");
   });
+  $("globalCashout").addEventListener("blur", (e) => { e.target.value = fmtOdd(state.globalCashout); });
   $("maxStake").addEventListener("input", (e) => {
     state.maxStake = Math.max(1, Math.round(Number(e.target.value) || 1));
     state.slots.forEach((s) => { s.stake = nextStake(s); });
@@ -383,9 +393,10 @@ function bindUI() {
       const v = Math.max(1.01, Number(e.target.value) || 2);
       state.slots[i].autoCashout = v;
       state.globalCashout = v;
-      $("globalCashout").value = v;
+      $("globalCashout").value = fmtOdd(v);
       saveState(); onConfigChange("cashout");
     });
+    $(`cashout-${i}`).addEventListener("blur", (e) => { e.target.value = fmtOdd(state.slots[i].autoCashout); });
   });
 }
 
@@ -395,6 +406,7 @@ window.Dashboard = {
   state: () => state,
   onConfigChange: (fn) => { onConfigChange = fn; },
   isDryRun,
+  fmtOdd,
   setBalance: (v) => {
     // Live protocol only: in DRY RUN (or after a manual balance entry) the
     // balance is the user's — betPawa must never overwrite it.

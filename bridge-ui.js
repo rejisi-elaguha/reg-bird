@@ -297,8 +297,8 @@ async function configureLive(clickBet = false) {
 
   if (dry) {
     // Dry run: real game is never configured or clicked.
-    bLog(`[DRY RUN] Bet 1: stake=${stake} UGX, Auto Cash Out @ ${cashout}x${clickBet ? ", simulated bet" : ""}`);
-    window.Dashboard.setBetLabel(`DRY RUN · Bet 1 · ${stake} UGX @ ${cashout}x`);
+    bLog(`[DRY RUN] Bet 1: stake=${stake} UGX, Auto Cash Out @ ${window.Dashboard.fmtOdd(cashout)}x${clickBet ? ", simulated bet" : ""}`);
+    window.Dashboard.setBetLabel(`DRY RUN · Bet 1 · ${stake} UGX @ ${window.Dashboard.fmtOdd(cashout)}x`);
     return;
   }
 
@@ -312,7 +312,7 @@ async function configureLive(clickBet = false) {
   const active = gs && gs.panels && gs.panels[0];
   bLog(`[LIVE] Bet 1 active: ${changes.join(", ")}${active ? ` · game: ${active.betBtn}` : ""}`);
   if (armed) {
-    window.Dashboard.setBetLabel(`LIVE BET 1 · ${stake} UGX @ ${cashout}x${active && active.betBtn ? ` (${active.betBtn})` : ""}`);
+    window.Dashboard.setBetLabel(`LIVE BET 1 · ${stake} UGX @ ${window.Dashboard.fmtOdd(cashout)}x${active && active.betBtn ? ` (${active.betBtn})` : ""}`);
   }
 }
 
@@ -337,7 +337,7 @@ async function readLive() {
     setMirror(mult, crashed);
     dash.setStatus(armed ? ($b("bridgeDryRun").checked ? "LIVE MIRROR · DRY RUN" : "LIVE GAME · MARTINGALE ARMED") : "LIVE GAME · MIRROR ONLY");
     if (armed) {
-      dash.setBetLabel(`${$b("bridgeDryRun").checked ? "DRY RUN" : "LIVE BET"} · Bet 1 · ${currentStake()} UGX @ ${st.globalCashout}x`);
+      dash.setBetLabel(`${$b("bridgeDryRun").checked ? "DRY RUN" : "LIVE BET"} · Bet 1 · ${currentStake()} UGX @ ${window.Dashboard.fmtOdd(st.globalCashout)}x`);
     } else {
       dash.setBetLabel("");
     }
@@ -412,7 +412,7 @@ async function readLive() {
 
     if (armed || Math.abs(pnl) > 0) {
       dash.recordRound({ crash, stake, pnl, slot: 0 });
-      bLog(`ROUND ${st.roundNo}: Bet 1 crash ${crash.toFixed(2)}x · stake ${stake} UGX · ${won ? "WIN" : "LOSS"} (${pnl >= 0 ? "+" : ""}${pnl} UGX)${armed ? ` · next Bet 1 ${currentStake()} UGX @ ${st.globalCashout}x` : ""}`);
+      bLog(`ROUND ${st.roundNo}: Bet 1 crash ${crash.toFixed(2)}x · stake ${stake} UGX · ${won ? "WIN" : "LOSS"} (${pnl >= 0 ? "+" : ""}${pnl} UGX)${armed ? ` · next Bet 1 ${currentStake()} UGX @ ${window.Dashboard.fmtOdd(st.globalCashout)}x` : ""}`);
     }
     dash.crashEffect();
     if (armed) {
