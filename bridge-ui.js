@@ -18,6 +18,7 @@ let live = {
   waitConfigured: false,
   dryCredited: false,
   dryCreditedPnl: 0,
+  roundStartBalance: null,
 };
 
 // Money amounts keep 2dp precision (avoids float artifacts like 2.5500000003);
@@ -360,6 +361,7 @@ async function readLive() {
       live.seqInit = true;
       live.crashSeq = seq;
       live.lastBalance = gs.balance;
+      live.roundStartBalance = gs.balance;
       live.roundStake = currentStake();
       live.wasCrashed = crashed;
       if (armed && (crashed || liveData.phase === "waiting") && !live.waitConfigured) {
@@ -392,7 +394,7 @@ async function readLive() {
       won = crash > st.globalCashout;
       pnl = !armed ? 0 : (won && live.dryCredited ? live.dryCreditedPnl : round2(won ? stake * (st.globalCashout - 1) : -stake));
     } else {
-      const delta = live.lastBalance === null ? 0 : gs.balance - live.lastBalance;
+      const delta = (live.roundStartBalance === null || live.roundStartBalance === undefined) ? 0 : gs.balance - live.roundStartBalance;
       won = crash > st.globalCashout;
       pnl = delta !== 0 ? delta : (armed ? round2(won ? stake * (st.globalCashout - 1) : -stake) : 0);
     }
@@ -421,6 +423,7 @@ async function readLive() {
 
     live.crashSeq = seq;
     live.lastBalance = gs.balance;
+    live.roundStartBalance = gs.balance;
     live.roundStake = currentStake();
     live.wasCrashed = crashed;
     live.waitConfigured = false;
@@ -490,6 +493,7 @@ function bindBridgeUI() {
         waitConfigured: true,
         dryCredited: false,
         dryCreditedPnl: 0,
+        roundStartBalance: gs ? gs.balance : null,
       };
       await configureLive(true);
       startLiveLoop();
