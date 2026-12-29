@@ -87,6 +87,9 @@ function syncInputsFromState() {
   $("maxStake").value = state.maxStake;
   // Restore the saved balance, but never while the user is typing in it.
   if (document.activeElement !== $("balanceInput")) $("balanceInput").value = state.balance;
+  // Keep the visible mode in sync with the balance source across refreshes:
+  // a saved manual/dry lock re-checks DRY RUN (unticking it clears the lock).
+  $("bridgeDryRun").checked = !!state.balanceLockedByUser;
   state.slots.forEach((s, i) => {
     $(`amount-${i}`).value = s.stake;
     $(`autobet-${i}`).checked = s.autoBet;

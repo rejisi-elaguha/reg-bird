@@ -97,7 +97,7 @@ function configureBet1JS(stake, cashout) {
     const cashEl = p.querySelector('.cashout-spinner-wrapper input');
     if (cashEl) { setVal(cashEl, ${JSON.stringify(cashout)}); out.push('Bet 1 cashout=' + ${JSON.stringify(cashout)}); }
     const stakeEl = p.querySelector('.first-row input[type=text]');
-    if (stakeEl) { setVal(stakeEl, stake); out.push('Bet 1 stake=' + stake); }
+    if (stakeEl) { setVal(stakeEl, ${JSON.stringify(stake)}); out.push('Bet 1 stake=' + ${JSON.stringify(stake)}); }
     out.push('Bet 1 autoBet:' + setSwitch(p.querySelector('.auto-bet-wrapper .input-switch'), true));
     return out;
   })()`;
