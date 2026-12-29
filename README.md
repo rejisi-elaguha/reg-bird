@@ -30,8 +30,10 @@ opens. No external packages beyond `websockets` are required. Settings are saved
    `app-bet-control .controls` (both bet panels: stake input, Auto bet switch,
    Auto Cash Out switch + value input, Bet button). Live multiplier/crash comes from
    the game's decoded WebSocket frames.
-4. Set **Initial amount** (e.g. `1` UGX), **Auto cash out** (`2.00`x) and **Max stake**.
-   These two values are your defaults.
+4. Set **Initial amount** (e.g. `1` UGX) and **Auto cash out** (`2.00`x).
+   These two values are your defaults. Doubling is uncapped: after each loss the
+   Bet 1 stake doubles with no maximum, until a win recovers all losses plus the
+   initial amount, then the stake returns to your default.
 5. Click **Activate Martingale & Start Placing Bets**:
    - **Bet 1 only** starts at your default amount, Auto Bet + Auto Cash Out at your default odd.
    - After each loss, the Bet 1 stake doubles.
@@ -44,5 +46,5 @@ opens. No external packages beyond `websockets` are required. Settings are saved
 
 - Activating in live mode places **real wagers** on your logged-in betPawa account.
   Automating bets may violate the site's terms and risk account restrictions.
-- Martingale doubles exposure every loss; a losing streak can exhaust your balance or hit
-  the max-stake cap quickly. Use **Dry run** to review first.
+- Martingale doubles exposure every loss with no cap; a losing streak can exhaust your
+  balance quickly. Use **Dry run** to review first.

@@ -175,7 +175,7 @@ function findGameTarget(result) {
 
 function currentStake() {
   const st = window.Dashboard.state();
-  return Math.min(st.maxStake, round2(st.initialAmount * Math.pow(2, mg.step)));
+  return round2(st.initialAmount * Math.pow(2, mg.step));
 }
 
 function updateArmButton() {
@@ -407,15 +407,9 @@ async function readLive() {
         dash.resetToDefaults();
       } else {
         // Loss: stay on Bet 1, stake doubles next round.
-        mg.step = Math.min(20, mg.step + 1);
+        mg.step += 1;
       }
       dash.setActiveBet(true, currentStake(), st.globalCashout);
-      // Stop-loss: never chase recovery with a stake the balance cannot fund
-      // (betPawa would reject it and the dashboard would record phantom rounds).
-      if (!won && currentStake() > (Number(st.balance) || 0)) {
-        bLog(`[STOP-LOSS] Recovery stake ${currentStake()} UGX exceeds balance ${st.balance} UGX — stopping to protect remaining balance`);
-        disarm();
-      }
     }
 
     if (armed || Math.abs(pnl) > 0) {

@@ -27,7 +27,6 @@ const fmtOdd = (v) => {
 const defaultState = () => ({
   initialAmount: 1,
   globalCashout: 2.0,
-  maxStake: 100000,
   balance: 0,
   balanceLockedByUser: false,
   sessionStartBalance: 0,
@@ -63,18 +62,6 @@ function saveState() {
   }).catch(() => {});
 }
 
-// A max stake at/below the base amount silently disables martingale doubling
-// (stake = min(maxStake, base*2^step) never grows). Keep the cap at least one
-// doubling above the user's bet amount.
-function ensureMaxStakeCap() {
-  const minCap = roundMoney(state.initialAmount * 2);
-  if (state.maxStake < minCap) {
-    state.maxStake = minCap;
-    const el = $("maxStake");
-    if (el) el.value = minCap;
-  }
-}
-
 async function loadState() {
   try {
     const res = await fetch("/api/state");
@@ -92,8 +79,7 @@ async function loadState() {
       // The user's initial amount and auto cash out odd are the defaults.
       state.initialAmount = Math.max(1, Number(state.initialAmount) || 1);
       state.globalCashout = Math.max(1.01, Number(state.globalCashout) || 2);
-      state.maxStake = Math.max(1, Number(state.maxStake) || 100000);
-      ensureMaxStakeCap();
+      delete state.maxStake; // legacy field removed — doubling is uncapped
       state.slots[0].base = state.initialAmount;
       state.slots[0].autoCashout = state.globalCashout;
       state.slots[0].autoCashoutOn = true;
@@ -109,7 +95,7 @@ async function loadState() {
 /* ---------- martingale math ---------- */
 
 const rawStake = (slot) => roundMoney(slot.base * Math.pow(2, slot.step));
-const nextStake = (slot) => Math.min(state.maxStake, rawStake(slot));
+const nextStake = (slot) => rawStake(slot);
 const recoverAmount = (slot) =>
   slot.step > 0 ? roundMoney(slot.base * (Math.pow(2, slot.step) - 1)) : 0;
 
@@ -118,7 +104,6 @@ const recoverAmount = (slot) =>
 function syncInputsFromState() {
   $("initialAmount").value = state.initialAmount;
   $("globalCashout").value = fmtOdd(state.globalCashout);
-  $("maxStake").value = state.maxStake;
   // Restore the saved balance, but never while the user is typing in it.
   if (document.activeElement !== $("balanceInput")) $("balanceInput").value = state.balance;
   // Keep the visible mode in sync with the balance source across refreshes:
@@ -350,7 +335,6 @@ function bindUI() {
     if (n === null) return;
     const v = Math.max(1, n);
     state.initialAmount = v;
-    ensureMaxStakeCap();
     // Preserve the martingale step: editing the amount must not abandon
     // recovery of earlier losses. Stake recomputes at the same step.
     state.slots.forEach((s) => { s.base = v; s.stake = nextStake(s); });
@@ -365,14 +349,6 @@ function bindUI() {
     renderAll(); saveState(); onConfigChange("cashout");
   });
   $("globalCashout").addEventListener("blur", (e) => { e.target.value = fmtOdd(state.globalCashout); });
-  $("maxStake").addEventListener("input", (e) => {
-    const n = parseDecimal(e.target.value);
-    if (n === null) return;
-    state.maxStake = Math.max(1, n);
-    ensureMaxStakeCap();
-    state.slots.forEach((s) => { s.stake = nextStake(s); });
-    renderAll(); saveState();
-  });
   let balanceSaveTimer = null;
   const applyUserBalance = (raw, finalize) => {
     // Lock immediately so the bridge poll cannot revert mid-typing.
@@ -416,7 +392,6 @@ function bindUI() {
       const v = Math.max(1, n);
       s.base = v; s.stake = nextStake(s);
       state.initialAmount = v; $("initialAmount").value = v;
-      ensureMaxStakeCap();
       renderAll(); saveState(); onConfigChange("amount");
     });
     $(`autobet-${i}`).addEventListener("change", (e) => {
@@ -491,7 +466,7 @@ window.Dashboard = {
     const step = Math.max(0, Math.round(Math.log2(Math.max(1, (Number(stake) || base) / base))));
     s.base = base;
     s.step = step;
-    s.stake = stake !== undefined ? Math.min(state.maxStake, roundMoney(Number(stake))) : nextStake(s);
+    s.stake = stake !== undefined ? roundMoney(Number(stake)) : nextStake(s);
     s.autoBet = active !== false && active !== -1;
     s.autoCashoutOn = true;
     if (cashout !== undefined && Number.isFinite(Number(cashout))) {
