@@ -20,6 +20,10 @@ let live = {
   dryCreditedPnl: 0,
 };
 
+// Money amounts keep 2dp precision (avoids float artifacts like 2.5500000003);
+// the user's cashout odd itself is never rounded.
+const round2 = (x) => Math.round(x * 100) / 100;
+
 // Bet 1 only: every martingale round stays on Bet 1, doubling on each loss.
 let mg = {
   step: 0,       // stake = initialAmount * 2^step
@@ -293,8 +297,8 @@ async function configureLive(clickBet = false) {
 
   if (dry) {
     // Dry run: real game is never configured or clicked.
-    bLog(`[DRY RUN] Bet 1: stake=${stake} UGX, Auto Cash Out @ ${cashout.toFixed(2)}x${clickBet ? ", simulated bet" : ""}`);
-    window.Dashboard.setBetLabel(`DRY RUN · Bet 1 · ${stake} UGX @ ${cashout.toFixed(2)}x`);
+    bLog(`[DRY RUN] Bet 1: stake=${stake} UGX, Auto Cash Out @ ${cashout}x${clickBet ? ", simulated bet" : ""}`);
+    window.Dashboard.setBetLabel(`DRY RUN · Bet 1 · ${stake} UGX @ ${cashout}x`);
     return;
   }
 
@@ -308,7 +312,7 @@ async function configureLive(clickBet = false) {
   const active = gs && gs.panels && gs.panels[0];
   bLog(`[LIVE] Bet 1 active: ${changes.join(", ")}${active ? ` · game: ${active.betBtn}` : ""}`);
   if (armed) {
-    window.Dashboard.setBetLabel(`LIVE BET 1 · ${stake} UGX @ ${cashout.toFixed(2)}x${active && active.betBtn ? ` (${active.betBtn})` : ""}`);
+    window.Dashboard.setBetLabel(`LIVE BET 1 · ${stake} UGX @ ${cashout}x${active && active.betBtn ? ` (${active.betBtn})` : ""}`);
   }
 }
 
@@ -333,7 +337,7 @@ async function readLive() {
     setMirror(mult, crashed);
     dash.setStatus(armed ? ($b("bridgeDryRun").checked ? "LIVE MIRROR · DRY RUN" : "LIVE GAME · MARTINGALE ARMED") : "LIVE GAME · MIRROR ONLY");
     if (armed) {
-      dash.setBetLabel(`${$b("bridgeDryRun").checked ? "DRY RUN" : "LIVE BET"} · Bet 1 · ${currentStake()} UGX @ ${st.globalCashout.toFixed(2)}x`);
+      dash.setBetLabel(`${$b("bridgeDryRun").checked ? "DRY RUN" : "LIVE BET"} · Bet 1 · ${currentStake()} UGX @ ${st.globalCashout}x`);
     } else {
       dash.setBetLabel("");
     }
@@ -344,11 +348,11 @@ async function readLive() {
     // multiplier reaches the user's odd — do not wait for the crash.
     if (armed && $b("bridgeDryRun").checked && liveData.phase === "flying" && !live.dryCredited && mult >= st.globalCashout) {
       const stakeNow = live.roundStake || currentStake();
-      const profit = Math.round(stakeNow * (st.globalCashout - 1));
+      const profit = round2(stakeNow * (st.globalCashout - 1));
       live.dryCredited = true;
       live.dryCreditedPnl = profit;
       dash.applyBalanceDelta(profit);
-      dash.popup(`+ ${Math.round(profit)} UGX`);
+      dash.popup(`+ ${profit} UGX`);
       bLog(`[DRY RUN] Auto cash out hit at ${mult.toFixed(2)}x · credited +${profit} UGX immediately`);
     }
 
@@ -386,7 +390,7 @@ async function readLive() {
       // the hit (above) — reuse that amount, never credit twice. If the
       // crossing was missed between polls, credit here as the fallback.
       won = crash >= st.globalCashout;
-      pnl = !armed ? 0 : (won && live.dryCredited ? live.dryCreditedPnl : Math.round(won ? stake * (st.globalCashout - 1) : -stake));
+      pnl = !armed ? 0 : (won && live.dryCredited ? live.dryCreditedPnl : round2(won ? stake * (st.globalCashout - 1) : -stake));
     } else {
       const delta = live.lastBalance === null ? 0 : gs.balance - live.lastBalance;
       won = delta !== 0 ? delta > 0 : crash >= st.globalCashout;
@@ -408,11 +412,11 @@ async function readLive() {
 
     if (armed || Math.abs(pnl) > 0) {
       dash.recordRound({ crash, stake, pnl, slot: 0 });
-      bLog(`ROUND ${st.roundNo}: Bet 1 crash ${crash.toFixed(2)}x · stake ${stake} UGX · ${won ? "WIN" : "LOSS"} (${pnl >= 0 ? "+" : ""}${Math.round(pnl)} UGX)${armed ? ` · next Bet 1 ${currentStake()} UGX @ ${st.globalCashout.toFixed(2)}x` : ""}`);
+      bLog(`ROUND ${st.roundNo}: Bet 1 crash ${crash.toFixed(2)}x · stake ${stake} UGX · ${won ? "WIN" : "LOSS"} (${pnl >= 0 ? "+" : ""}${pnl} UGX)${armed ? ` · next Bet 1 ${currentStake()} UGX @ ${st.globalCashout}x` : ""}`);
     }
     dash.crashEffect();
     if (armed) {
-      dash.banner(`${won ? "WIN" : "CRASH"} ${crash.toFixed(2)}x · Bet 1 ${pnl >= 0 ? "+" : ""}${Math.round(pnl)} UGX`, won ? "win" : "loss");
+      dash.banner(`${won ? "WIN" : "CRASH"} ${crash.toFixed(2)}x · Bet 1 ${pnl >= 0 ? "+" : ""}${pnl} UGX`, won ? "win" : "loss");
     }
 
     live.crashSeq = seq;

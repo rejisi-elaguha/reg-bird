@@ -83,7 +83,7 @@ const recoverAmount = (slot) =>
 
 function syncInputsFromState() {
   $("initialAmount").value = state.initialAmount;
-  $("globalCashout").value = state.globalCashout.toFixed(2);
+  $("globalCashout").value = state.globalCashout;
   $("maxStake").value = state.maxStake;
   // Restore the saved balance, but never while the user is typing in it.
   if (document.activeElement !== $("balanceInput")) $("balanceInput").value = state.balance;
@@ -94,7 +94,7 @@ function syncInputsFromState() {
     $(`amount-${i}`).value = s.stake;
     $(`autobet-${i}`).checked = s.autoBet;
     $(`cashout-on-${i}`).checked = s.autoCashoutOn;
-    $(`cashout-${i}`).value = s.autoCashout.toFixed(2);
+    $(`cashout-${i}`).value = s.autoCashout;
     s.stake = nextStake(s);
   });
 }
@@ -146,7 +146,7 @@ function renderAll() {
     $(`action-${i}`).disabled = true;
     $(`action-${i}`).className = "bet-action " + (s.autoBet ? "cashout-mode" : "");
     if (document.activeElement !== $(`amount-${i}`)) $(`amount-${i}`).value = s.stake;
-    if (document.activeElement !== $(`cashout-${i}`)) $(`cashout-${i}`).value = Number(s.autoCashout).toFixed(2);
+    if (document.activeElement !== $(`cashout-${i}`)) $(`cashout-${i}`).value = Number(s.autoCashout);
   });
 }
 
@@ -361,26 +361,29 @@ function bindUI() {
     state.synced = false;
     renderAll(); saveState();
   });
-  state.slots.forEach((s, i) => {
+  // NOTE: always resolve state.slots[i] at event time — loadState() replaces
+  // the slot object after bindUI() runs, so a captured reference goes stale.
+  state.slots.forEach((_, i) => {
     $(`amount-${i}`).addEventListener("input", (e) => {
+      const s = state.slots[i];
       const v = Math.max(1, Math.round(Number(e.target.value) || 1));
       s.base = v; s.step = 0; s.stake = v;
       state.initialAmount = v; $("initialAmount").value = v;
       renderAll(); saveState(); onConfigChange("amount");
     });
     $(`autobet-${i}`).addEventListener("change", (e) => {
-      s.autoBet = e.target.checked;
+      state.slots[i].autoBet = e.target.checked;
       renderAll(); saveState(); onConfigChange("autobet");
     });
     $(`cashout-on-${i}`).addEventListener("change", (e) => {
-      s.autoCashoutOn = e.target.checked;
+      state.slots[i].autoCashoutOn = e.target.checked;
       saveState(); onConfigChange("cashout-switch");
     });
     $(`cashout-${i}`).addEventListener("input", (e) => {
       const v = Math.max(1.01, Number(e.target.value) || 2);
-      s.autoCashout = v;
+      state.slots[i].autoCashout = v;
       state.globalCashout = v;
-      $("globalCashout").value = v.toFixed(2);
+      $("globalCashout").value = v;
       saveState(); onConfigChange("cashout");
     });
   });
@@ -461,7 +464,7 @@ window.Dashboard = {
   },
   recordRound: ({ crash, stake, pnl, slot }) => {
     state.roundNo += 1;
-    state.log.push({ round: state.roundNo, stake, crash, pnl: Math.round(pnl), slot: slot === undefined ? 0 : slot });
+    state.log.push({ round: state.roundNo, stake, crash, pnl: Number(pnl) || 0, slot: slot === undefined ? 0 : slot });
     if (state.log.length > 60) state.log.shift();
     renderAll();
     saveState();
