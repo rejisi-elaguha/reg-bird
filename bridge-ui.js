@@ -410,6 +410,12 @@ async function readLive() {
         mg.step = Math.min(20, mg.step + 1);
       }
       dash.setActiveBet(true, currentStake(), st.globalCashout);
+      // Stop-loss: never chase recovery with a stake the balance cannot fund
+      // (betPawa would reject it and the dashboard would record phantom rounds).
+      if (!won && currentStake() > (Number(st.balance) || 0)) {
+        bLog(`[STOP-LOSS] Recovery stake ${currentStake()} UGX exceeds balance ${st.balance} UGX — stopping to protect remaining balance`);
+        disarm();
+      }
     }
 
     if (armed || Math.abs(pnl) > 0) {
