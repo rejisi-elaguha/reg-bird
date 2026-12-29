@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Aviator | Martingale Dashboard — betPawa</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- betPawa top navigation -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#" aria-label="betPawa">
+        <span class="brand-bet">bet</span><span class="brand-pawa">Pawa</span>
+      </a>
+      <nav class="main-nav" aria-label="Primary">
+        <a class="active" href="#">CASINO</a>
+      </nav>
+      <div class="topbar-right">
+        <div class="balance-pill" title="Account balance">
+          <span class="balance-label">BALANCE</span>
+          <span class="balance-value" id="topBalance">UGX 0</span>
+        </div>
+        <span class="user-badge" title="Account">BP</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="subbar">
+    <div class="subbar-inner">
+      <div class="crumb"><span class="plane-emoji">✈</span> <strong>Aviator</strong> <span class="crumb-sep">/</span> <span class="crumb-muted">Martingale Dashboard</span></div>
+      <div class="subbar-right">
+        <span class="mode-badge" id="modeBadge">LIVE BRIDGE</span>
+        <span class="rtp">97% RTP</span>
+      </div>
+    </div>
+  </div>
+
+  <main class="layout">
+    <!-- Main game column -->
+    <section class="game-column">
+      <!-- History strip -->
+      <div class="history-strip">
+        <div class="strip-label">LAST CRASHES</div>
+        <div class="history-items" id="historyItems">
+          <span class="history-empty">Waiting for live game rounds…</span>
+        </div>
+      </div>
+
+      <!-- Plane stage -->
+      <div class="stage" id="stage">
+        <canvas id="sky"></canvas>
+        <div class="stage-overlay">
+          <div class="status-line" id="statusLine">READY TO FLY</div>
+          <div class="multiplier" id="multiplier">1.00<span>x</span></div>
+          <div class="cashout-popups" id="cashoutPopups"></div>
+        </div>
+        <svg id="plane" class="plane" viewBox="0 0 120 60" aria-label="Aviator plane">
+          <defs>
+            <linearGradient id="planeGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#d6ff78" />
+              <stop offset="55%" stop-color="#9ce800" />
+              <stop offset="100%" stop-color="#62a800" />
+            </linearGradient>
+          </defs>
+          <path d="M8 34 L52 26 L88 8 Q98 3 104 10 Q108 15 102 21 L76 34 L104 37 Q112 38 111 43 Q110 48 102 48 L70 45 L50 53 L38 53 L44 43 L12 42 Z"
+                fill="url(#planeGrad)" stroke="#171a1c" stroke-width="2.5" stroke-linejoin="round" />
+          <path d="M55 27 L94 12" stroke="#ffffff" stroke-width="2" opacity="0.75" stroke-linecap="round" />
+          <circle cx="93" cy="19" r="3.2" fill="#171a1c" opacity="0.75" />
+          <path class="flame" d="M4 36 L-8 38 M2 40 L-10 44" stroke="#ff7a00" stroke-width="3" stroke-linecap="round" opacity="0.9" />
+        </svg>
+        <div class="result-banner" id="resultBanner" hidden></div>
+        <div class="live-bet-pill" id="liveBetPill" hidden></div>
+        <div class="round-counter" id="roundCounter">ROUND 0</div>
+      </div>
+    </section>
+
+    <div class="lower-row">
+      <!-- Single bet card (Bet 1 only) -->
+      <div class="bet-grid">
+        <div class="bet-card" id="card-0">
+          <div class="bet-card-head">
+            <span class="bet-slot">BET 1</span>
+            <span class="bet-state" id="state-0">IDLE</span>
+          </div>
+          <div class="bet-amount-row">
+            <span class="field-label">Bet amount</span>
+            <div class="amount-input">
+              <input type="number" id="amount-0" min="1" step="1" value="1" />
+              <span class="currency">UGX</span>
+            </div>
+          </div>
+          <div class="toggle-row">
+            <div>
+              <div class="toggle-title">Auto Bet</div>
+              <div class="toggle-sub">Martingale doubling</div>
+            </div>
+            <label class="switch"><input type="checkbox" id="autobet-0" checked /><span class="slider"></span></label>
+          </div>
+          <div class="toggle-row">
+            <div>
+              <div class="toggle-title">Auto Cash Out</div>
+              <div class="toggle-sub">Cashes out at target</div>
+            </div>
+            <label class="switch"><input type="checkbox" id="cashout-on-0" checked /><span class="slider"></span></label>
+          </div>
+          <div class="cashout-input-row">
+            <span class="field-label">Auto cash out at</span>
+            <div class="amount-input compact">
+              <input type="number" id="cashout-0" min="1.01" step="0.01" value="2.00" />
+              <span class="currency">x</span>
+            </div>
+          </div>
+          <div class="bet-card-footer">
+            <div class="mini-stat">Step <strong id="step-0">0</strong> · Stake <strong id="stake-0">1</strong></div>
+            <button class="bet-action" id="action-0" type="button">BET</button>
+          </div>
+        </div>
+      </div>
+      <!-- Control / dashboard sidebar -->
+      <aside class="side-column">
+      <!-- Hidden compat elements for bridge-ui.js -->
+      <div style="display:none" aria-hidden="true">
+        <span id="bridgeDot"></span>
+        <div id="bridgeStatus"></div>
+        <button id="bridgeLaunchBtn" type="button"></button>
+        <button id="bridgeInspectBtn" type="button"></button>
+        <div id="bridgeMeta"></div>
+        <div id="bridgeLog"></div>
+      </div>
+
+      <div class="panel controls">
+        <div class="panel-title">MARTINGALE</div>
+        <div class="control-grid">
+          <label class="control">
+            <span>Initial amount (UGX)</span>
+            <input type="number" id="initialAmount" min="1" step="1" value="1" />
+          </label>
+          <label class="control">
+            <span>Auto cash out (x)</span>
+            <input type="number" id="globalCashout" min="1.01" step="0.01" value="2.00" />
+          </label>
+          <label class="control">
+            <span>Max stake (UGX)</span>
+            <input type="number" id="maxStake" min="1" step="1" value="100000" />
+          </label>
+          <label class="control">
+            <span>Account balance (UGX)</span>
+            <input type="number" id="balanceInput" min="0" step="1" value="0" />
+          </label>
+        </div>
+        <label class="dry-btn" title="Dry run">
+          <input type="checkbox" id="bridgeDryRun" />
+          <span>DRY RUN</span>
+        </label>
+        <div class="button-row">
+          <button class="btn-primary" id="bridgeArmBtn" type="button" disabled>Activate Martingale &amp; Start Placing Bets</button>
+        </div>
+        <div class="button-row secondary-row">
+          <button class="btn-ghost" id="resetCycleBtn" type="button">Reset cycle</button>
+          <button class="btn-ghost" id="resetDataBtn" type="button">Reset all</button>
+        </div>
+        <div class="alert" id="alert" hidden></div>
+      </div>
+
+      <!-- Hidden compat stats/log for app.js -->
+      <div style="display:none" aria-hidden="true">
+        <strong id="statBalance">UGX 0</strong>
+        <strong id="statPnl">UGX 0</strong>
+        <strong id="statNext">UGX 1</strong>
+        <strong id="statStep">0</strong>
+        <strong id="statRecover">UGX 0</strong>
+        <strong id="statRounds">0</strong>
+        <strong id="statWl">0 / 0</strong>
+        <strong id="statPeak">UGX 1</strong>
+        <div id="logBody"></div>
+      </div>
+
+      </aside>
+    </div>
+  </main>
+
+  <footer class="footer" style="display:none" aria-hidden="true"></footer>
+
+  <script src="/app.js"></script>
+  <script src="/bridge-ui.js"></script>
+</body>
+</html>
