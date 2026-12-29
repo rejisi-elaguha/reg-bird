@@ -63,6 +63,18 @@ function saveState() {
   }).catch(() => {});
 }
 
+// A max stake at/below the base amount silently disables martingale doubling
+// (stake = min(maxStake, base*2^step) never grows). Keep the cap at least one
+// doubling above the user's bet amount.
+function ensureMaxStakeCap() {
+  const minCap = roundMoney(state.initialAmount * 2);
+  if (state.maxStake < minCap) {
+    state.maxStake = minCap;
+    const el = $("maxStake");
+    if (el) el.value = minCap;
+  }
+}
+
 async function loadState() {
   try {
     const res = await fetch("/api/state");
@@ -80,6 +92,8 @@ async function loadState() {
       // The user's initial amount and auto cash out odd are the defaults.
       state.initialAmount = Math.max(1, Number(state.initialAmount) || 1);
       state.globalCashout = Math.max(1.01, Number(state.globalCashout) || 2);
+      state.maxStake = Math.max(1, Number(state.maxStake) || 100000);
+      ensureMaxStakeCap();
       state.slots[0].base = state.initialAmount;
       state.slots[0].autoCashout = state.globalCashout;
       state.slots[0].autoCashoutOn = true;
@@ -336,6 +350,7 @@ function bindUI() {
     if (n === null) return;
     const v = Math.max(1, n);
     state.initialAmount = v;
+    ensureMaxStakeCap();
     state.slots.forEach((s) => { s.base = v; s.step = 0; s.stake = v; });
     renderAll(); saveState(); onConfigChange("initial");
   });
@@ -352,6 +367,7 @@ function bindUI() {
     const n = parseDecimal(e.target.value);
     if (n === null) return;
     state.maxStake = Math.max(1, n);
+    ensureMaxStakeCap();
     state.slots.forEach((s) => { s.stake = nextStake(s); });
     renderAll(); saveState();
   });
@@ -398,6 +414,7 @@ function bindUI() {
       const v = Math.max(1, n);
       s.base = v; s.step = 0; s.stake = v;
       state.initialAmount = v; $("initialAmount").value = v;
+      ensureMaxStakeCap();
       renderAll(); saveState(); onConfigChange("amount");
     });
     $(`autobet-${i}`).addEventListener("change", (e) => {
