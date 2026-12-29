@@ -174,7 +174,7 @@ function findGameTarget(result) {
 
 function currentStake() {
   const st = window.Dashboard.state();
-  return Math.min(st.maxStake, Math.round(st.initialAmount * Math.pow(2, mg.step)));
+  return Math.min(st.maxStake, round2(st.initialAmount * Math.pow(2, mg.step)));
 }
 
 function updateArmButton() {
@@ -394,7 +394,7 @@ async function readLive() {
     } else {
       const delta = live.lastBalance === null ? 0 : gs.balance - live.lastBalance;
       won = delta !== 0 ? delta > 0 : crash >= st.globalCashout;
-      pnl = delta !== 0 ? delta : (armed ? Math.round(won ? stake * (st.globalCashout - 1) : -stake) : 0);
+      pnl = delta !== 0 ? delta : (armed ? round2(won ? stake * (st.globalCashout - 1) : -stake) : 0);
     }
 
     if (armed) {

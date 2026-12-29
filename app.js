@@ -3,6 +3,17 @@
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => Math.round(n).toLocaleString("en-UG");
 const ugx = (n) => `UGX ${fmt(Math.max(0, Number(n) || 0))}`;
+// Money keeps 2dp precision without float artifacts; the entered decimal
+// itself (stake or odd) is never rounded to an integer.
+const roundMoney = (x) => Math.round(Number(x) * 100) / 100;
+const fmtMoney = (n) => { const r = roundMoney(n); return Number.isInteger(r) ? fmt(r) : String(r); };
+// Incomplete keystrokes ("", "1.", "-") must not commit a fallback value.
+const parseDecimal = (raw) => {
+  const t = String(raw).trim();
+  if (t === "" || t.endsWith(".") || t.endsWith("-")) return null;
+  const n = Number(t);
+  return Number.isFinite(n) ? n : null;
+};
 // Display an odd with at least 2 decimal places, never rounding its exact value.
 const fmtOdd = (v) => {
   const n = Number(v);
@@ -67,7 +78,7 @@ async function loadState() {
       state.balanceLockedByUser = !!data.balanceLockedByUser;
       state.sessionStartBalance = Math.max(0, Number(state.sessionStartBalance) || state.balance);
       // The user's initial amount and auto cash out odd are the defaults.
-      state.initialAmount = Math.max(1, Math.round(Number(state.initialAmount) || 1));
+      state.initialAmount = Math.max(1, Number(state.initialAmount) || 1);
       state.globalCashout = Math.max(1.01, Number(state.globalCashout) || 2);
       state.slots[0].base = state.initialAmount;
       state.slots[0].autoCashout = state.globalCashout;
@@ -83,10 +94,10 @@ async function loadState() {
 
 /* ---------- martingale math ---------- */
 
-const rawStake = (slot) => Math.round(slot.base * Math.pow(2, slot.step));
+const rawStake = (slot) => roundMoney(slot.base * Math.pow(2, slot.step));
 const nextStake = (slot) => Math.min(state.maxStake, rawStake(slot));
 const recoverAmount = (slot) =>
-  slot.step > 0 ? Math.round(slot.base * (Math.pow(2, slot.step) - 1)) : 0;
+  slot.step > 0 ? roundMoney(slot.base * (Math.pow(2, slot.step) - 1)) : 0;
 
 /* ---------- rendering ---------- */
 
@@ -147,7 +158,7 @@ function renderAll() {
   state.slots.forEach((s, i) => {
     s.stake = nextStake(s);
     $(`step-${i}`).textContent = s.step;
-    $(`stake-${i}`).textContent = fmt(s.stake);
+    $(`stake-${i}`).textContent = fmtMoney(s.stake);
     $(`state-${i}`).textContent = s.autoBet ? "ACTIVE" : "IDLE";
     $(`state-${i}`).className = "bet-state" + (s.autoBet ? " live" : "");
     $(`card-${i}`).classList.toggle("active", !!s.autoBet);
@@ -321,20 +332,26 @@ function bindUI() {
   $("resetDataBtn").addEventListener("click", resetAll);
 
   $("initialAmount").addEventListener("input", (e) => {
-    const v = Math.max(1, Math.round(Number(e.target.value) || 1));
+    const n = parseDecimal(e.target.value);
+    if (n === null) return;
+    const v = Math.max(1, n);
     state.initialAmount = v;
     state.slots.forEach((s) => { s.base = v; s.step = 0; s.stake = v; });
     renderAll(); saveState(); onConfigChange("initial");
   });
   $("globalCashout").addEventListener("input", (e) => {
-    const v = Math.max(1.01, Number(e.target.value) || 2);
+    const n = parseDecimal(e.target.value);
+    if (n === null) return;
+    const v = Math.max(1.01, n);
     state.globalCashout = v;
     state.slots.forEach((s) => { s.autoCashout = v; });
     renderAll(); saveState(); onConfigChange("cashout");
   });
   $("globalCashout").addEventListener("blur", (e) => { e.target.value = fmtOdd(state.globalCashout); });
   $("maxStake").addEventListener("input", (e) => {
-    state.maxStake = Math.max(1, Math.round(Number(e.target.value) || 1));
+    const n = parseDecimal(e.target.value);
+    if (n === null) return;
+    state.maxStake = Math.max(1, n);
     state.slots.forEach((s) => { s.stake = nextStake(s); });
     renderAll(); saveState();
   });
@@ -376,7 +393,9 @@ function bindUI() {
   state.slots.forEach((_, i) => {
     $(`amount-${i}`).addEventListener("input", (e) => {
       const s = state.slots[i];
-      const v = Math.max(1, Math.round(Number(e.target.value) || 1));
+      const n = parseDecimal(e.target.value);
+      if (n === null) return;
+      const v = Math.max(1, n);
       s.base = v; s.step = 0; s.stake = v;
       state.initialAmount = v; $("initialAmount").value = v;
       renderAll(); saveState(); onConfigChange("amount");
@@ -390,7 +409,9 @@ function bindUI() {
       saveState(); onConfigChange("cashout-switch");
     });
     $(`cashout-${i}`).addEventListener("input", (e) => {
-      const v = Math.max(1.01, Number(e.target.value) || 2);
+      const n = parseDecimal(e.target.value);
+      if (n === null) return;
+      const v = Math.max(1.01, n);
       state.slots[i].autoCashout = v;
       state.globalCashout = v;
       $("globalCashout").value = fmtOdd(v);
@@ -451,7 +472,7 @@ window.Dashboard = {
     const step = Math.max(0, Math.round(Math.log2(Math.max(1, (Number(stake) || base) / base))));
     s.base = base;
     s.step = step;
-    s.stake = stake !== undefined ? Math.min(state.maxStake, Math.round(Number(stake))) : nextStake(s);
+    s.stake = stake !== undefined ? Math.min(state.maxStake, roundMoney(Number(stake))) : nextStake(s);
     s.autoBet = active !== false && active !== -1;
     s.autoCashoutOn = true;
     if (cashout !== undefined && Number.isFinite(Number(cashout))) {
