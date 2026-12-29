@@ -347,7 +347,7 @@ async function readLive() {
 
     // DRY RUN auto cash out: credit the fake balance the moment the live
     // multiplier reaches the user's odd — do not wait for the crash.
-    if (armed && $b("bridgeDryRun").checked && liveData.phase === "flying" && !live.dryCredited && mult > st.globalCashout) {
+    if (armed && $b("bridgeDryRun").checked && liveData.phase === "flying" && !live.dryCredited && mult >= st.globalCashout) {
       const stakeNow = live.roundStake || currentStake();
       const profit = round2(stakeNow * (st.globalCashout - 1));
       live.dryCredited = true;
@@ -391,11 +391,14 @@ async function readLive() {
       // multiplier poll caught the crossing, it was already credited at
       // the hit (above) — reuse that amount, never credit twice. If the
       // crossing was missed between polls, credit here as the fallback.
-      won = crash > st.globalCashout;
+      won = crash >= st.globalCashout;
       pnl = !armed ? 0 : (won && live.dryCredited ? live.dryCreditedPnl : round2(won ? stake * (st.globalCashout - 1) : -stake));
     } else {
-      const delta = (live.roundStartBalance === null || live.roundStartBalance === undefined) ? 0 : gs.balance - live.roundStartBalance;
-      won = crash > st.globalCashout;
+      const hasRoundStart = live.roundStartBalance !== null && live.roundStartBalance !== undefined;
+      const delta = hasRoundStart ? gs.balance - live.roundStartBalance : 0;
+      // Win follows realized profit: a paid recovery (delta > 0, incl. cashout
+      // at exactly the odd) resets to default; only a real loss doubles.
+      won = hasRoundStart ? delta > 0 : crash >= st.globalCashout;
       pnl = delta !== 0 ? delta : (armed ? round2(won ? stake * (st.globalCashout - 1) : -stake) : 0);
     }
 
