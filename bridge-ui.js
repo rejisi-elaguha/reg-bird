@@ -504,7 +504,7 @@ function bindBridgeUI() {
   });
   window.Dashboard.onConfigChange(async (reason) => {
     if (reason === "initial" || reason === "amount") {
-      mg = { step: 0 };
+      // Preserve mg.step so an amount edit does not abandon recovery.
       const st = window.Dashboard.state();
       window.Dashboard.setActiveBet(true, currentStake(), st.globalCashout);
       if ($b("bridgeDryRun").checked) return;

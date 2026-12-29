@@ -351,7 +351,9 @@ function bindUI() {
     const v = Math.max(1, n);
     state.initialAmount = v;
     ensureMaxStakeCap();
-    state.slots.forEach((s) => { s.base = v; s.step = 0; s.stake = v; });
+    // Preserve the martingale step: editing the amount must not abandon
+    // recovery of earlier losses. Stake recomputes at the same step.
+    state.slots.forEach((s) => { s.base = v; s.stake = nextStake(s); });
     renderAll(); saveState(); onConfigChange("initial");
   });
   $("globalCashout").addEventListener("input", (e) => {
@@ -412,7 +414,7 @@ function bindUI() {
       const n = parseDecimal(e.target.value);
       if (n === null) return;
       const v = Math.max(1, n);
-      s.base = v; s.step = 0; s.stake = v;
+      s.base = v; s.stake = nextStake(s);
       state.initialAmount = v; $("initialAmount").value = v;
       ensureMaxStakeCap();
       renderAll(); saveState(); onConfigChange("amount");
